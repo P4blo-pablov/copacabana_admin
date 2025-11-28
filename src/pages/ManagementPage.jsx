@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { client } from '../supabase/client';
 import { useNavigate } from 'react-router-dom';
@@ -26,7 +25,6 @@ function ManagementPage() {
     });
     
     // --- FUNCIONES DE SEGURIDAD Y NAVEGACIÓN ---
-    // (handleLogout y handleGoHome se mantienen igual)
     const handleLogout = async () => {
         try {
             await client.auth.signOut();
@@ -37,41 +35,54 @@ function ManagementPage() {
         }
     };
     
+    // (handleGoHome se mantiene igual)
     const handleGoHome = () => {
         navigate('/');
     };
 
     // --- LECTURA DE DATOS DE REFERENCIA ---
     const fetchBusTypes = async () => {
-        const { data, error } = await client.from('Tipo_Bus').select('*');
+        const { data, error } = await client.from('Tipo_Bus').select('*, capacidad_total');
         if (error) console.error('Error al obtener tipos de bus:', error.message);
         else setTiposBus(data);
     };
 
     const fetchDepartamentos = async () => {
-        // Asegúrate de que el nombre de la tabla es exactamente 'Deptos'
         const { data, error } = await client.from('Deptos').select('*').order('nombre', { ascending: true });
         if (error) console.error('Error al obtener departamentos:', error.message);
         else setDepartamentos(data);
     };
 
-    // --- LECTURA DE VIAJES (READ) con JOIN/REFERENCIAS ---
+    // --- LECTURA DE VIAJES (READ) con CONTEO DE ASIENTOS ---
     const fetchTrips = async () => {
         setLoading(true);
-        const { data, error } = await client
+        const { data: dataTrips, error: tripsError } = await client
             .from('viajes')
             .select(`
                 *,
                 origen_terminal:origen_terminal_id (nombre, nombre_terminal),
                 destino_terminal:destino_terminal_id (nombre, nombre_terminal),
-                tipo_bus:tipo_bus_id (nombre_servicio)
+                tipo_bus:tipo_bus_id (nombre_servicio),
+                tickets(numero_asiento) 
             `)
             .order('fecha_salida', { ascending: true });
 
-        if (error) {
-            console.error('Error al obtener viajes:', error.message);
+        if (tripsError) {
+            console.error('Error al obtener viajes:', tripsError.message);
         } else {
-            setTrips(data);
+            // 🚩 AJUSTE 2: Mapear para calcular la disponibilidad real
+            const tripsWithAvailability = dataTrips.map(trip => {
+                // Contar los tickets vendidos (length del array 'tickets')
+                const soldSeats = trip.tickets ? trip.tickets.length : 0;
+                
+                return {
+                    ...trip,
+                    // Reemplazamos 'asientos_disponibles' de la DB por el cálculo en tiempo real
+                    available_seats: trip.asientos_totales - soldSeats
+                };
+            });
+            
+            setTrips(tripsWithAvailability);
         }
         setLoading(false);
     };
@@ -84,6 +95,7 @@ function ManagementPage() {
     }, []);
 
     // --- CREACIÓN DE VIAJE (CREATE) ---
+    // (Esta función se mantiene igual, ya que no cambia la lógica de conteo, solo la lectura)
     const handleCreateTrip = async (e) => {
         e.preventDefault();
         
@@ -108,31 +120,41 @@ function ManagementPage() {
             precio: parseFloat(newTrip.precio),
             
             asientos_totales: capacidad,
-            asientos_disponibles: capacidad // Al crear, todos los asientos están disponibles
+            asientos_disponibles: capacidad // Valor inicial, no usado en la lectura
         };
 
-        const { data, error } = await client
+        const { data: newTripData, error } = await client
             .from('viajes')
             .insert([tripToInsert])
             .select(`
                 *,
                 origen_terminal:origen_terminal_id (nombre, nombre_terminal),
                 destino_terminal:destino_terminal_id (nombre, nombre_terminal),
-                tipo_bus:tipo_bus_id (nombre_servicio)
+                tipo_bus:tipo_bus_id (nombre_servicio),
+                tickets(numero_asiento) // Lo incluimos aquí también para el nuevo viaje
             `);
 
         if (error) {
             alert(`Error al crear viaje: ${error.message}`);
         } else {
             alert('Viaje creado con éxito.');
-            // Agregar el nuevo viaje al estado y resetear el formulario
-            setTrips([...trips, data[0]]); 
+            
+            // Calculamos disponibilidad del nuevo viaje antes de agregarlo al estado
+            const trip = newTripData[0];
+            const soldSeats = trip.tickets ? trip.tickets.length : 0;
+            const newTripWithAvailability = { 
+                ...trip, 
+                available_seats: trip.asientos_totales - soldSeats 
+            };
+            
+            setTrips([...trips, newTripWithAvailability]); 
             setNewTrip({ origen_terminal_id: '', destino_terminal_id: '', tipo_bus_id: '', 
                          fecha_salida: '', hora_salida: '', precio: '' });
         }
     };
     
     // --- ELIMINACIÓN DE VIAJE (DELETE) ---
+    // (Se mantiene igual)
     const handleDeleteTrip = async (tripId) => {
         if (!window.confirm("¿Estás seguro de que quieres eliminar este viaje?")) return;
 
@@ -149,11 +171,11 @@ function ManagementPage() {
         }
     };
 
-    if (loading || departamentos.length === 0 || tiposBus.length === 0) return <div>Cargando datos de gestión...</div>;
+    if (loading || departamentos.length === 0 || tiposBus.length === 0) return <div>Cargando datos de gestión...</div>;
 
-    // Renderizado (JSX)
-    return (
-        <div className="management-container">
+    // Renderizado (JSX)
+    return (
+        <div className="management-container">
             <nav className="admin-navbar">
                 <h1 className="admin-title">Panel de Administración de LOCOTOS</h1>
                 <div className="admin-actions">
@@ -163,12 +185,12 @@ function ManagementPage() {
                 </div>
             </nav>
             
-            <h1>Gestión de Viajes</h1>
-            
-            <section className="create-trip-form">
-                <h2>Crear Nuevo Viaje</h2>
-                <form onSubmit={handleCreateTrip}>
-                    {/* --- CAMPO 1: ORIGEN (SELECT) --- */}
+            <h1>Gestión de Viajes</h1>
+            
+            <section className="create-trip-form">
+                <h2>Crear Nuevo Viaje</h2>
+                <form onSubmit={handleCreateTrip}>
+                    {/* Controles del formulario (Origen, Destino, Bus, Precio, Fecha, Hora) */}
                     <select required
                         value={newTrip.origen_terminal_id} 
                         onChange={e => setNewTrip({...newTrip, origen_terminal_id: e.target.value})}
@@ -181,7 +203,6 @@ function ManagementPage() {
                         ))}
                     </select>
 
-                    {/* --- CAMPO 2: DESTINO (SELECT) --- */}
                     <select required
                         value={newTrip.destino_terminal_id} 
                         onChange={e => setNewTrip({...newTrip, destino_terminal_id: e.target.value})}
@@ -193,8 +214,7 @@ function ManagementPage() {
                             </option>
                         ))}
                     </select>
-                    
-                    {/* --- CAMPO 3: TIPO DE BUS (SELECT) --- */}
+                    
                     <select required
                         value={newTrip.tipo_bus_id} 
                         onChange={e => setNewTrip({...newTrip, tipo_bus_id: e.target.value})}
@@ -207,52 +227,54 @@ function ManagementPage() {
                         ))}
                     </select>
 
-                    {/* --- CAMPO 4: PRECIO --- */}
                     <input type="number" placeholder="Precio (Bs.)" step="10" required
                         value={newTrip.precio} onChange={e => setNewTrip({...newTrip, precio: e.target.value})} />
 
-                    {/* --- CAMPO 5: FECHA --- */}
-                    <label>Fecha de Salida:</label>
-                    <input type="date" required
-                        value={newTrip.fecha_salida} onChange={e => setNewTrip({...newTrip, fecha_salida: e.target.value})} />
-                    
-                    {/* --- CAMPO 6: HORA --- */}
-                    <label>Hora de Salida:</label>
-                    <input type="time" required
-                        value={newTrip.hora_salida} onChange={e => setNewTrip({...newTrip, hora_salida: e.target.value})} />
-                    
-                    <button type="submit">Crear Viaje</button>
-                </form>
-            </section>
-            
-            <hr/>
-            
-            <section className="trips-list">
-                <h2> Viajes Existentes ({trips.length})</h2>
-                {trips.length === 0 ? (
-                    <p>No hay viajes disponibles.</p>
-                ) : (
-                    <div className="trips-grid">
-                        {trips.map(trip => (
-                            <div key={trip.id} className="trip-card">
-                                {/* 🚨 MUESTRA NOMBRES DEL JOIN 🚨 */}
-                                <h3>{trip.origen_terminal.nombre} → {trip.destino_terminal.nombre}</h3>
-                                <p>Servicio: {trip.tipo_bus.nombre_servicio}</p>
-                                <p>Salida: {trip.fecha_salida} a las {trip.hora_salida} </p>
-                                <p>Precio: Bs.{trip.precio} </p>
-                                {/* Asientos totales correctos de la DB */}
-                                <p>Asientos: {trip.asientos_disponibles} / {trip.asientos_totales}</p>
-                                <div className="card-actions">
-                                    <button className="edit-btn">Editar</button> 
-                                    <button className="delete-btn" onClick={() => handleDeleteTrip(trip.id)}>Eliminar</button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </section>
-        </div>
-    );
+                    <label>Fecha de Salida:</label>
+                    <input type="date" required
+                        value={newTrip.fecha_salida} onChange={e => setNewTrip({...newTrip, fecha_salida: e.target.value})} />
+                    
+                    <label>Hora de Salida:</label>
+                    <input type="time" required
+                        value={newTrip.hora_salida} onChange={e => setNewTrip({...newTrip, hora_salida: e.target.value})} />
+                    
+                    <button type="submit">Crear Viaje</button>
+                </form>
+            </section>
+            
+            <hr/>
+            
+            <section className="trips-list">
+                <h2> Viajes Existentes ({trips.length})</h2>
+                {trips.length === 0 ? (
+                    <p>No hay viajes disponibles.</p>
+                ) : (
+                    <div className="trips-grid">
+                        {trips.map(trip => (
+                            <div key={trip.id} className="trip-card">
+                                {/* MUESTRA NOMBRES DEL JOIN */}
+                                <h3>{trip.origen_terminal.nombre} → {trip.destino_terminal.nombre}</h3>
+                                <p>Servicio: {trip.tipo_bus.nombre_servicio}</p>
+                                <p>Salida: {trip.fecha_salida} a las {trip.hora_salida} </p>
+                                <p>Precio: Bs.{trip.precio} </p>
+                                
+                                {/* 🚩 AJUSTE 3: Usamos la propiedad 'available_seats' calculada */}
+                                <p>Asientos: {trip.available_seats} / {trip.asientos_totales}</p> 
+                                
+                                <div className="card-actions">
+                                    <button className="manage-seats-btn" onClick={() => navigate(`/admin/gestion-asientos/${trip.id}`)}>
+                                        Gestionar Asientos
+                                    </button>
+                                    <button className="edit-btn">Editar</button> 
+                                    <button className="delete-btn" onClick={() => handleDeleteTrip(trip.id)}>Eliminar</button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </section>
+        </div>
+    );
 }
 
 export default ManagementPage;

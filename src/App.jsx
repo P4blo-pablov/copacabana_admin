@@ -11,6 +11,7 @@ import PaymentPage from './pages/PaymentPage'
 import AdminRoute from './utils/AdminRoute.jsx'
 import ManagementPage from './pages/ManagementPage.jsx'
 import ProtectedLoginRoute from './utils/ProtectedLoginRoute.jsx'
+import AdminSeatManagementPage from './pages/AdminSeatManagementPage.jsx'
 import {client} from './supabase/client'
 
 
@@ -74,6 +75,14 @@ function App() {
             <AdminRoute>
               <ManagementPage /> 
             </AdminRoute>
+          } 
+        />
+        <Route 
+          path="/admin/gestion-asientos/:tripId" 
+          element={
+              <AdminRoute>
+                  <AdminSeatManagementPage /> 
+              </AdminRoute>
           } 
         />
       </Routes>

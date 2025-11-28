@@ -1,130 +1,137 @@
-import { useState, useEffect, useCallback } from 'react'; // 👈 FIX 1: Importar useCallback
-import { client } from '../supabase/client'; 
-import BookingForm from '../components/BookingForm'; 
-import AvailableTrips from '../components/AvailableTrips'; 
-import './BookingPage.css';
+import { useState, useEffect } from 'react';
+import { client } from '../supabase/client';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import AvailableTrips from '../components/AvailableTrips.jsx'; 
+import BookingForm from '../components/BookingForm.jsx'; 
+import './BookingPage.css'; 
 
 function BookingPage() {
+    const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
+    
     // --- ESTADOS ---
-    const [searchParams, setSearchParams] = useState(null);
     const [trips, setTrips] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
-    const [departamentos, setDepartamentos] = useState([]); 
+    const [departamentos, setDepartamentos] = useState([]);
     const [error, setError] = useState(null);
-    
-    // Carga departamentos de supa 
+
+    // --- CARGA INICIAL DE DEPARTAMENTOS ---
     useEffect(() => {
         const fetchDepartamentos = async () => {
             setError(null);
-            
             const { data, error } = await client
-                .from("Deptos") 
-                .select("id, nombre") 
+                .from("Deptos")
+                .select("id, nombre")
                 .order("nombre", { ascending: true });
 
             if (error) {
-                console.error("Error al cargar departamentos:", error);
-                setError("Error al cargar la lista de destinos.");
+                console.error("Error al obtener departamentos:", error);
+                setError("Error al cargar datos de ubicación.");
             } else {
                 setDepartamentos(data);
             }
         };
-
         fetchDepartamentos();
-    }, []); // Se ejecuta solo una vez al montar
+    }, []);
 
-    // Función auxiliar para obtener ID departamento por su nombre
-    const getDeptoIdByName = (nombre) => {
-        const depto = departamentos.find(d => d.nombre === nombre);
-        return depto ? depto.id : null;
-    };
-    
-    // --- FUNCIÓN DE BÚSQUEDA DE VIAJES (Ahora estable y sin duplicados) ---
-    // 👈 FIX 1: Usamos useCallback para que la función sea estable
-    const handleSearch = useCallback(async (params) => {
-        // 1. OBTENER LOS IDs a partir de los NOMBRES que vienen del formulario
-        const origenId = getDeptoIdByName(params.origen);
-        const destinoId = getDeptoIdByName(params.destino);
+    // --- FUNCIÓN DE BÚSQUEDA Y CÁLCULO DE DISPONIBILIDAD ---
+    const fetchTrips = async (origenId, destinoId, fecha) => {
+        setIsLoading(true);
+        setError(null);
 
-        if (!origenId || !destinoId || params.origen === params.destino) {
-            alert(params.origen === params.destino ? "El origen y el destino no pueden ser el mismo." : "Selección de origen/destino inválida.");
+        // 1. Validar parámetros (opcional pero recomendado)
+        if (!origenId || !destinoId || !fecha) {
+            setTrips([]);
+            setIsLoading(false);
             return;
         }
 
-        setSearchParams(params);
-        setTrips([]);
-        setError(null);
-        setIsLoading(true);
+        // 2. Ejecutar la consulta con el conteo de tickets
+        // 🚩 CORRECCIÓN APLICADA: Cambiamos tickets(count) por tickets(numero_asiento)
+        const { data: dataTrips, error: tripsError } = await client
+            .from('viajes')
+            .select(`
+                id, asientos_totales, precio, fecha_salida, hora_salida,
+                origen:origen_terminal_id(nombre, nombre_terminal),
+                destino:destino_terminal_id(nombre, nombre_terminal),
+                tipo_bus:tipo_bus_id(nombre_servicio),
+                tickets(numero_asiento) 
+            `)
+            // Aplicar filtros de búsqueda
+            .eq('origen_terminal_id', origenId)
+            .eq('destino_terminal_id', destinoId)
+            .eq('fecha_salida', fecha)
+            .order('hora_salida', { ascending: true });
 
-        try {
-            // 👈 FIX 2: Consulta limpia, usamos el cliente.from() una sola vez.
-            const { data: viajes, error: viajesError } = await client
-                .from('viajes')
-                .select(`
-                    *,
-                    origen_terminal:origen_terminal_id (nombre, nombre_terminal),
-                    destino_terminal:destino_terminal_id (nombre, nombre_terminal),
-                    tipo_bus:tipo_bus_id (nombre_servicio)
-                `)
-                // USAMOS LOS IDs FILTRAR
-                .eq('origen_terminal_id', origenId)
-                .eq('destino_terminal_id', destinoId)
-                .eq('fecha_salida', params.fecha) // Debe estar en formato YYYY-MM-DD
-                .filter('asientos_disponibles', 'gt', 0) 
-                .order('hora_salida', { ascending: true });
-
-            if (viajesError) {
-                console.error("Error al buscar viajes:", viajesError);
-                setError("Ocurrió un error al buscar los viajes.");
-            } else {
-                setTrips(viajes);
-            }
-        } catch (e) {
-            console.error("Error inesperado en handleSearch:", e);
-            setError("Error inesperado en la búsqueda.");
-        } finally {
-            setIsLoading(false);
-        }
-    }, [departamentos]); // 👈 Dependencia necesaria para que use getDeptoIdByName
-
-    return (
-        
-        <div className="booking-page">
-            {/* 1. Formulario de Búsqueda */}
-            {error && <p className="error-message">Error: {error}</p>}
+        if (tripsError) {
+            console.error('Error al obtener viajes:', tripsError.message);
+            setError("Error al cargar viajes. Intenta de nuevo.");
+            setTrips([]);
+        } else {
+            // 3. Procesar datos: Calcular la disponibilidad real
+            const tripsWithAvailability = dataTrips.map(trip => {
+                // Ahora trip.tickets será un array de objetos (e.g., [{numero_asiento: 5}, ...])
+                // La longitud del array es el número real de asientos vendidos.
+                const soldSeats = trip.tickets ? trip.tickets.length : 0; 
+                
+                return {
+                    ...trip,
+                    sold_seats: soldSeats,
+                    available_seats: trip.asientos_totales - soldSeats 
+                };
+            });
             
-            {departamentos.length > 0 ? (
-                <BookingForm 
-                    ciudades={departamentos} //Usamos datos de Supabase
-                    onSearch={handleSearch} 
-                />
-            ) : (
-                !error && <p className="loading-message">Cargando destinos...</p>
-            )}
+            setTrips(tripsWithAvailability);
+        }
+        setIsLoading(false);
+    };
 
-            {/* 2. Sección de Resultados */}
-            <div className="results-section">
-                {isLoading && (
-                    <p className="loading-message">Buscando viajes disponibles...</p>
-                )}
+    // --- MANEJADOR DE ENVÍO DE FORMULARIO ---
+    const handleSearch = (formData) => {
+        // Actualizar URL y disparar la búsqueda
+        setSearchParams({
+            origen: formData.origen_terminal_id,
+            destino: formData.destino_terminal_id,
+            fecha: formData.fecha_salida
+        });
+        fetchTrips(
+            formData.origen_terminal_id, 
+            formData.destino_terminal_id, 
+            formData.fecha_salida
+        );
+    };
 
-                {!isLoading && searchParams && trips.length === 0 && (
-                    <p className="no-results-message">
-                        Lo sentimos, no se encontraron viajes de **{searchParams.origen}** a **{searchParams.destino}** para la fecha seleccionada.
-                    </p>
-                )}
+    // --- EFECTO DE CÓDIGO INICIAL (si hay parámetros en la URL) ---
+    useEffect(() => {
+        const origen = searchParams.get('origen');
+        const destino = searchParams.get('destino');
+        const fecha = searchParams.get('fecha');
+        
+        if (origen && destino && fecha) {
+            fetchTrips(origen, destino, fecha);
+        }
+    }, [searchParams]); // Se ejecuta si cambian los parámetros de la URL
 
-                {!isLoading && trips.length > 0 && searchParams && (
-                    <>
-                        <h3>Viajes de {searchParams.origen} a {searchParams.destino}</h3>
-                        <AvailableTrips trips={trips} />
-                    </>
-                )}
+    // --- RENDERIZADO ---
+    return (
+        <div className="booking-page-container">
+            <BookingForm 
+                departamentos={departamentos} 
+                onSearch={handleSearch} 
+                initialValues={{ 
+                    origen_terminal_id: searchParams.get('origen') || '',
+                    destino_terminal_id: searchParams.get('destino') || '',
+                    fecha_salida: searchParams.get('fecha') || ''
+                }}
+            />
 
-                {!searchParams && !isLoading && (
-                    <p className="initial-message"> Se parte de esta gran familia</p>
-                )}
-            </div>
+            <hr/>
+            <AvailableTrips 
+                trips={trips} 
+                isLoading={isLoading} 
+                error={error} 
+                navigate={navigate} 
+            />
         </div>
     );
 }

@@ -1,5 +1,3 @@
-/* src/components/AvailableTrips.css */
-
 .available-trips-container {
     max-width: 1200px;
     margin: 40px auto;
@@ -18,6 +16,7 @@
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     gap: 25px;
     margin-top: 30px;
+    padding-bottom: 60px;
 }
 
 .trip-card-client {

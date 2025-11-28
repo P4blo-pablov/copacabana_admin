@@ -1,119 +1,191 @@
+/* Ubicación sugerida: src/pages/PaymentPage.css */
 
-.payment-page-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    background-color: #f0f2f5;
+/* --- Estilos Generales de la Página de Pago --- */
+.payment-page {
+    max-width: 1100px;
+    margin: 40px auto;
     padding: 20px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+    font-family: Arial, sans-serif;
 }
 
-.payment-card {
-    background-color: #ffffff;
-    padding: 40px;
-    border-radius: 10px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-    width: 100%;
-    max-width: 450px;
+.payment-header {
     text-align: center;
+    margin-bottom: 30px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #007bff;
 }
 
-.payment-card h2 {
-    color: #4A4A62; /* Gris oscuro/morado */
-    margin-bottom: 25px;
-    font-size: 1.6rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.payment-header h2 {
+    color: #343a40;
 }
 
-.payment-card h2 svg {
-    margin-right: 10px;
-    color: #f5a623; /* Color de acento */
-}
-
-/* Resumen del Pago */
-.payment-summary {
-    background-color: #f7f7f7;
-    padding: 15px;
-    border-radius: 5px;
-    margin-bottom: 25px;
-    text-align: left;
-}
-
-.payment-summary p {
-    margin: 5px 0;
+.route-summary {
+    font-size: 1.2em;
     color: #555;
-    font-size: 1rem;
+    font-weight: bold;
 }
 
-.payment-total {
-    font-size: 1.4rem !important;
+/* --- Layout de Contenido (2 Columnas) --- */
+.payment-content-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* Dos columnas de igual ancho */
+    gap: 30px;
+}
+
+/* --- Resumen de la Compra (Columna Izquierda) --- */
+.purchase-summary-card {
+    background-color: #ffffff;
+    padding: 25px;
+    border-radius: 8px;
+    border-left: 5px solid #007bff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.purchase-summary-card h3 {
+    color: #007bff;
+    margin-top: 0;
+    margin-bottom: 15px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+}
+
+.purchase-summary-card p {
+    margin: 8px 0;
+    font-size: 1em;
+}
+
+.final-total-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 2px dashed #ccc;
+    font-size: 1.5em;
     font-weight: bold;
     color: #28a745; /* Verde para el total */
-    border-top: 1px dashed #ddd;
-    padding-top: 10px;
-    margin-top: 10px !important;
 }
 
-/* Formulario de Pago */
-.payment-card h4 {
-    text-align: left;
-    color: #333;
-    border-bottom: 1px solid #eee;
-    padding-bottom: 5px;
-    margin-bottom: 15px;
+/* --- Formulario de Pasajero (Columna Derecha) --- */
+.passenger-data-form {
+    background-color: #ffffff;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
 }
 
-.payment-card input[type="text"] {
+.passenger-data-form h3 {
+    color: #343a40;
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+.passenger-data-form input {
     width: 100%;
     padding: 12px;
     margin-bottom: 15px;
-    border: 1px solid #ddd;
-    border-radius: 5px;
-    font-size: 1rem;
-    box-sizing: border-box;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    box-sizing: border-box; /* Incluye padding en el ancho */
+    font-size: 1em;
 }
 
-.input-group {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 15px;
-}
-
-.input-group input {
-    flex: 1;
-}
-
-.pay-button {
+/* --- Botón Final de Pago --- */
+.final-pay-btn {
     width: 100%;
     padding: 15px;
-    background-color: #f5a623; /* Color de acento */
-    color: #ffffff; 
+    background-color: #ffc107; /* Amarillo */
+    color: #333;
     border: none;
     border-radius: 5px;
-    font-size: 1.1rem;
-    font-weight: bold;
     cursor: pointer;
+    font-size: 1.2em;
+    font-weight: bold;
     transition: background-color 0.3s;
-    margin-top: 10px;
 }
 
-.pay-button:hover:not(:disabled) {
-    background-color: #e6951d;
+.final-pay-btn:hover:not(:disabled) {
+    background-color: #e0a800;
 }
 
-.pay-button:disabled {
-    background-color: #ccc;
+.final-pay-btn:disabled {
+    background-color: #cccccc;
     cursor: not-allowed;
 }
 
-.pay-button svg {
-    margin-right: 8px;
+.payment-note {
+    font-size: 0.85em;
+    color: #6c757d;
+    margin-top: 15px;
+    text-align: center;
 }
 
-.secure-text {
-    margin-top: 15px;
-    font-size: 0.85rem;
-    color: #28a745; /* Verde de seguridad */
+/* --- Estilos para la Confirmación de Éxito y Reporte --- */
+.payment-confirmation-page {
+    max-width: 800px;
+    margin: 50px auto;
+    padding: 30px;
+    text-align: center;
+    background-color: #e9f7ef; /* Fondo verde claro */
+    border: 2px solid #28a745;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(40, 167, 69, 0.2);
+}
+
+.payment-confirmation-page h2 {
+    color: #28a745;
+    margin-bottom: 20px;
+}
+
+/* Estilo para el reporte (caja de texto preformateada) */
+.report-box {
+    text-align: left;
+    margin: 20px 0;
+    padding: 20px;
+    background-color: #343a40; /* Fondo oscuro tipo terminal */
+    color: #fff;
+    border-radius: 5px;
+    overflow-x: auto;
+}
+
+.report-box pre {
+    white-space: pre-wrap; /* Permite que el texto largo salte de línea */
+    word-wrap: break-word;
+    margin: 0;
+    font-family: 'Courier New', monospace; /* Fuente de terminal */
+    font-size: 0.9em;
+    line-height: 1.4;
+}
+
+.back-home-btn {
+    padding: 10px 25px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1.1em;
+    transition: background-color 0.3s;
+}
+
+.back-home-btn:hover {
+    background-color: #0056b3;
+}
+
+/* --- Media Queries para Móviles --- */
+@media (max-width: 768px) {
+    .payment-content-grid {
+        grid-template-columns: 1fr; /* Pasa a una sola columna */
+    }
+    
+    .purchase-summary-card {
+        order: 2; /* Mueve el resumen abajo en móvil */
+    }
+
+    .passenger-data-form {
+        order: 1; /* Mueve el formulario arriba en móvil */
+    }
 }

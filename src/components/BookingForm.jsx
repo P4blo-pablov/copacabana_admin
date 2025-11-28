@@ -1,14 +1,19 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react'; // Agregamos useEffect por si quieres usar initialValues
 import './BookingForm.css'; 
 
 // Importamos íconos 
 import { FaBus, FaCalendarAlt, FaExchangeAlt } from 'react-icons/fa';
 
-const BookingForm = ({ ciudades, onSearch }) => { 
-    const [origen, setOrigen] = useState('');
-    const [destino, setDestino] = useState('');
-    const [fecha, setFecha] = useState('');
+// 🚩 CORRECCIÓN 1: Cambiamos 'ciudades' por 'departamentos' para coincidir con BookingPage.jsx
+// También incluimos initialValues si BookingPage los pasa.
+const BookingForm = ({ departamentos, onSearch, initialValues }) => { 
+    // Usamos useEffect para aplicar initialValues solo una vez al inicio
+    const [origen, setOrigen] = useState(initialValues?.origen_terminal_id || '');
+    const [destino, setDestino] = useState(initialValues?.destino_terminal_id || '');
+    const [fecha, setFecha] = useState(initialValues?.fecha_salida || '');
     const [isRoundTrip, setIsRoundTrip] = useState(false);
+
+    // ... (handleSwap y formatToSupabaseDate se mantienen iguales)
 
     const handleSwap = () => {
         setOrigen(destino);
@@ -17,22 +22,16 @@ const BookingForm = ({ ciudades, onSearch }) => {
 
     // Función de utilidad para convertir a formato YYYY-MM-DD
     const formatToSupabaseDate = (dateString) => {
-        // La mayoría de los inputs type="date" modernos ya devuelven YYYY-MM-DD.
-        // Pero si tu input devuelve DD-MM-YYYY (ej. 27-11-2025), esta lógica corrige:
-        
+        // ... (Tu función de fecha se mantiene igual)
         if (dateString) {
-            // Intenta dividir por '/' o '-'
             const parts = dateString.split(/[-\/]/);
-            
             if (parts.length === 3) {
-                // Si el formato es DD-MM-YYYY (o DD/MM/YYYY)
                 if (parts[0].length !== 4) { 
                     const [day, month, year] = parts;
                     return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
                 }
             }
         }
-        // Devuelve la cadena original si es YYYY-MM-DD o si es inválida/vacía
         return dateString;
     };
 
@@ -44,25 +43,24 @@ const BookingForm = ({ ciudades, onSearch }) => {
             return;
         }
 
-        // 🚨 FIX 2: Usar la función de conversión de fecha aquí
         const formattedFecha = formatToSupabaseDate(fecha);
         
-        onSearch({ origen, destino, fecha: formattedFecha, isRoundTrip });
+        onSearch({ 
+            origen_terminal_id: origen, 
+            destino_terminal_id: destino, 
+            fecha_salida: formattedFecha, 
+            isRoundTrip 
+        });
     };
     
-    // ❌ FIX 1: ESTAS LÍNEAS FUERON EL ORIGEN DEL BUUCLE INFINITO Y DEBEN ELIMINARSE.
-    // ❌ const formattedFecha = formatToSupabaseDate(fecha);
-    // ❌ onSearch({ origen, destino, fecha: formattedFecha, isRoundTrip });
-
 
     return (
         <div className="booking-form-container">
             <h2><FaBus /> Encuentra tu Viaje</h2>
             
-            {/* 🚨 LLAMADA A handleSubmit AL ENVIAR EL FORMULARIO */}
             <form onSubmit={handleSubmit} className="booking-form">
                 
-                {/* 1. Selección de Trayecto */}
+                {/* 1. Selección de Trayecto (Se mantiene igual) */}
                 <div className="trip-type-toggle">
                     <button 
                         type="button" 
@@ -93,8 +91,10 @@ const BookingForm = ({ ciudades, onSearch }) => {
                             required
                         >
                             <option value="" disabled>Selecciona Origen</option>
-                            {ciudades.map(ciudad => (
-                                <option key={ciudad.id} value={ciudad.nombre}>{ciudad.nombre}</option>
+                            {/* 🚩 CORRECCIÓN 2: Aplicar el encadenamiento opcional (?) */}
+                            {departamentos?.map(ciudad => ( 
+                                // Usar el ID como valor es más seguro para la búsqueda en BD
+                                <option key={ciudad.id} value={ciudad.id}>{ciudad.nombre}</option>
                             ))}
                         </select>
                     </div>
@@ -113,16 +113,17 @@ const BookingForm = ({ ciudades, onSearch }) => {
                             required
                         >
                             <option value="" disabled>Selecciona Destino</option>
-                            {ciudades.map(ciudad => (
-                                <option key={ciudad.id} value={ciudad.nombre}>{ciudad.nombre}</option>
+                            {/* 🚩 CORRECCIÓN 2: Aplicar el encadenamiento opcional (?) */}
+                            {departamentos?.map(ciudad => (
+                                // Usar el ID como valor es más seguro para la búsqueda en BD
+                                <option key={ciudad.id} value={ciudad.id}>{ciudad.nombre}</option>
                             ))}
                         </select>
                     </div>
                 </div>
 
-                {/* 3. Selección de Fecha */}
+                {/* 3. Selección de Fecha (Se mantiene igual) */}
                 <div className="input-group-row dates-row">
-                    
                     <div className="input-field">
                         <label htmlFor="fechaIda"><FaCalendarAlt /> Fecha de Ida</label>
                         <input 
@@ -130,7 +131,6 @@ const BookingForm = ({ ciudades, onSearch }) => {
                             type="date" 
                             value={fecha} 
                             onChange={(e) => setFecha(e.target.value)}
-                            // Establece la fecha mínima al día actual
                             min={new Date().toISOString().split('T')[0]} 
                             required
                         />
@@ -143,14 +143,12 @@ const BookingForm = ({ ciudades, onSearch }) => {
                                 id="fechaVuelta"
                                 type="date" 
                                 required
-                                // Podrías añadir lógica para manejar el estado de fechaVuelta aquí
                             />
                         </div>
                     )}
-
                 </div>
 
-                {/* 4. Botón de Búsqueda */}
+                {/* 4. Botón de Búsqueda (Se mantiene igual) */}
                 <button type="submit" className="search-trip-btn">
                     Buscar Viajes
                 </button>

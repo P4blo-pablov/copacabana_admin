@@ -1,237 +1,198 @@
-import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom'; 
-import './SeatSelectionAndBilling.css';
-import { FaBus, FaRegUserCircle, FaCreditCard, FaChair } from 'react-icons/fa';
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { client } from '../supabase/client'; 
+import './SeatSelectionAndBilling.css'; 
 
+// --- Componente de Presentación de Asiento ---
+const Seat = ({ seatNumber, isAvailable, isSelected, onClick }) => {
+    let className = "seat";
+    if (!isAvailable) {
+        className += " occupied";
+    } else if (isSelected) {
+        className += " selected";
+    } else {
+        className += " available";
+    }
+
+    return (
+        <div 
+            className={className} 
+            onClick={() => isAvailable && onClick(seatNumber)}
+        >
+            {seatNumber}
+        </div>
+    );
+};
+// 
+
+// --- Componente Principal de Lógica y UI ---
 function SeatSelectionAndBilling() {
-    const location = useLocation();
-    const navigate = useNavigate();
     const { tripId } = useParams(); 
+    const navigate = useNavigate();
     
-    // El 'selectedTrip' inicial viene del estado de la navegación
-    const initialTripData = location.state?.trip;
-
-    const [selectedTrip, setSelectedTrip] = useState(initialTripData);
-    const [isLoading, setIsLoading] = useState(!initialTripData);
-    const [selectedSeats, setSelectedSeats] = useState([]);
-    
-    // La lista de asientos ocupados se carga desde la DB
+    // --- ESTADOS ---
+    const [tripData, setTripData] = useState(null);
     const [occupiedSeats, setOccupiedSeats] = useState([]); 
-    
-    // Simulación del layout del bus (usa números/cadenas que representen tu bus)
-    const seatLayout = [
-        ['1A', '1B', 'pasillo', '1C', '1D'],
-        ['2A', '2B', 'pasillo', '2C', '2D'],
-        ['3A', '3B', 'pasillo', '3C', '3D'],
-        // Añade más filas según la configuración de tu bus
-    ];
-    
-    // Estado para la factura y datos del pasajero
-    const [passengerData, setPassengerData] = useState({
-        nombreCompleto: '',
-        ci: '',
-        telefono: '',
-        email: '',
-        cantidadAsientos: 1, 
-    });
-    
-    // CLAVE: Carga los datos completos y los asientos ocupados de la tabla 'rutas'
+    const [selectedSeats, setSelectedSeats] = useState([]); 
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    // --- EFECTO: Cargar datos del viaje y asientos ocupados ---
     useEffect(() => {
-        const fetchTripData = async () => {
-            if (tripId) {
-                const { data, error } = await client
-                    .from('Rutas') //TABLA REAL
-                    .select('*')
+        if (!tripId) {
+            setError("ID de viaje no proporcionado.");
+            setIsLoading(false);
+            return;
+        }
+
+        const fetchData = async () => {
+            setIsLoading(true);
+            setError(null);
+            
+            try {
+                // 1. Obtener detalles del viaje (¡SELECCIONANDO EL ID AHORA!)
+                const { data: trip, error: tripError } = await client
+                    .from('viajes')
+                    .select(`
+                        id, precio, asientos_totales, hora_salida, fecha_salida,
+                        destino_terminal:destino_terminal_id(nombre),
+                        origen_terminal:origen_terminal_id(nombre),
+                        tipo_bus:tipo_bus_id(nombre_servicio) 
+                    `) // <-- ¡CORRECCIÓN APLICADA: SELECCIONAR ID!
                     .eq('id', tripId)
                     .single();
 
-                if (error || !data) {
-                    console.error("Error al cargar datos del viaje:", error);
-                    alert("Error: No se encontró el viaje. Volviendo a la búsqueda.");
-                    navigate('/');
-                    return;
+                if (tripError || !trip) {
+                    throw new Error("No se pudo cargar la información del viaje.");
                 }
+                setTripData(trip);
                 
-                // Actualiza el estado con los datos frescos de la DB
-                setSelectedTrip(data);
-                // Inicializa los asientos ocupados desde la DB (debe ser un array en Supabase)
-                setOccupiedSeats(data.asientos_ocupados || []); 
+                // 2. Obtener asientos ocupados (Asumimos una tabla 'tickets' o 'reservas')
+                const { data: tickets, error: ticketsError } = await client
+                    .from('tickets') 
+                    .select('numero_asiento')
+                    .eq('viaje_id', tripId);
+                    
+                if (ticketsError) {
+                    console.warn("Advertencia: Error al cargar asientos ocupados. Se asumen 0.");
+                } 
+                const seats = tickets ? tickets.map(t => t.numero_asiento) : [];
+                setOccupiedSeats(seats);
+                
+            } catch (e) {
+                console.error("Error al cargar datos de reserva:", e);
+                setError(e.message || "Error desconocido al cargar datos.");
+            } finally {
                 setIsLoading(false);
             }
         };
 
-        if (!initialTripData && tripId) {
-            fetchTripData();
-        } else if (initialTripData) {
-            // Si los datos vinieron por state, inicializa los ocupados desde ahí
-            setOccupiedSeats(initialTripData.asientos_ocupados || []); 
-            setIsLoading(false);
-        } else {
-             navigate('/');
-        }
-    }, [tripId, initialTripData, navigate]);
+        fetchData();
+    }, [tripId]);
 
-    // Función para manejar la selección de un asiento
-    const handleSeatClick = (seatNumber) => {
-        const isOccupied = occupiedSeats.includes(seatNumber);
-        
-        if (isOccupied) return; // No se puede seleccionar un asiento ocupado
-
+    // Lógica para seleccionar/deseleccionar un asiento
+    const toggleSeat = (seatNumber) => {
         if (selectedSeats.includes(seatNumber)) {
             setSelectedSeats(selectedSeats.filter(s => s !== seatNumber));
-        } else if (selectedSeats.length < passengerData.cantidadAsientos) {
-            setSelectedSeats([...selectedSeats, seatNumber]);
         } else {
-            alert(`Solo puedes seleccionar ${passengerData.cantidadAsientos} asientos.`);
+            // Se podría añadir aquí una restricción de máximo de asientos (ej: 5)
+            setSelectedSeats([...selectedSeats, seatNumber]);
         }
     };
+    
+    // Generar el mapa de asientos
+    const renderSeatMap = () => {
+        if (!tripData) return null;
 
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        if (name === 'cantidadAsientos') {
-            const num = parseInt(value);
-            if (num < 1 || isNaN(num)) return;
-            if (num < selectedSeats.length) {
-                 setSelectedSeats(selectedSeats.slice(0, num));
-            }
+        const totalSeats = tripData.asientos_totales;
+        const seats = [];
+
+        // Esto genera una lista simple de asientos. El diseño de bus requiere CSS avanzado.
+        for (let i = 1; i <= totalSeats; i++) {
+            const isAvailable = !occupiedSeats.includes(i);
+            const isSelected = selectedSeats.includes(i);
+            
+            seats.push(
+                <Seat
+                    key={i}
+                    seatNumber={i}
+                    isAvailable={isAvailable}
+                    isSelected={isSelected}
+                    onClick={toggleSeat}
+                />
+            );
         }
-        setPassengerData({ ...passengerData, [name]: value });
-    };
 
-    // CLAVE: Función de Factura y Pago con nombres de tabla ajustados
-    const handleGenerateInvoice = async (e) => {
-        e.preventDefault();
-        
+        return (
+            <div className="seat-grid-container">
+                <div className="seat-grid">{seats}</div>
+            </div>
+        );
+    };
+    
+    // Función para proceder al pago
+    const handleProceedToPayment = () => {
         if (selectedSeats.length === 0) {
             alert("Por favor, selecciona al menos un asiento.");
             return;
         }
-
-        const totalPagar = selectedSeats.length * selectedTrip.precio;
         
-        try {
-                // 1. REGISTRAR LA RESERVA/FACTURA EN LA NUEVA TABLA 'reservas'
-                const user = (await client.auth.getUser()).data.user;
-
-                const { data: reservaData, error: reservaError } = await client
-                    .from('Reservas') // TU TABLA DE FACTURACIÓN
-                    .insert({
-                        ruta_id: selectedTrip.id, // CLAVE: Usamos 'ruta_id'
-                        //usuario_id: user.id, 
-                        nombre_cliente: passengerData.nombreCompleto,
-                        ci: passengerData.ci,
-                        telefono: passengerData.telefono,
-                        email_factura: passengerData.email,
-                        asientos_reservados: selectedSeats, 
-                        total: totalPagar,
-                        estado: 'PENDIENTE_PAGO' 
-                    })
-                    .select(); 
-
-                if (reservaError) throw new Error('Error al crear la reserva: ' + reservaError.message);
-                
-                // 2. ACTUALIZAR EL ESTADO DE LOS ASIENTOS EN LA TABLA 'rutas'
-                const nuevosAsientosOcupados = [
-                    ...occupiedSeats, // Ocupados actuales
-                    ...selectedSeats // + Nuevos asientos
-                ];
-
-                const { error: updateError } = await client
-                    .from('Rutas') // TU TABLA DE VIAJES
-                    .update({ 
-                        asientos_reservados: nuevosAsientosOcupados, // CLAVE: Columna ajustada
-                        asientos_disponibles: selectedTrip.asientosDisponibles - selectedSeats.length
-                    })
-                    .eq('id', selectedTrip.id);
-
-                    if (updateError) throw new Error('Error al actualizar asientos: ' + updateError.message);
-                    
-                    // CAMBIO CLAVE AQUÍ:
-                    alert(`¡Reserva ID ${reservaData[0].id} creada! Redirigiendo a la pasarela de pago.`);
-                    
-                    // Redirigir a la nueva ruta, pasando los datos de la reserva
-                    navigate('/payment', { state: { factura: reservaData[0] } });
-                    // Fin del CAMBIO CLAVE
-
-            } catch (error) {
-            console.error('Error durante el proceso de reserva:', error);
-            alert(`Fallo en la reserva. Revisa tu consola y permisos RLS.`);
-        }
+        // La variable tripData ahora incluye el 'id' del viaje, ¡lo que resuelve el error!
+        navigate('/payment', { 
+            state: { 
+                trip: tripData, 
+                seats: selectedSeats,
+                total: totalPrice
+            } 
+        });
     };
-
-    if (isLoading || !selectedTrip) return <div>Cargando detalles del viaje...</div>;
+    
+    // --- Renderizado de Estados ---
+    if (isLoading) return <div className="loading-state">Cargando mapa de asientos...</div>;
+    if (error) return <div className="error-message">Error: {error}</div>;
+    if (!tripData) return <div className="not-found-message">Viaje no disponible.</div>;
+    
+    // Cálculo final
+    const pricePerSeat = tripData.precio || 0;
+    const totalPrice = pricePerSeat * selectedSeats.length;
 
     return (
-        <div className="billing-container">
-            <h2><FaBus /> Detalles y Reserva de Asientos</h2>
-
-            {/* Resumen del Viaje (Factura Pro-forma) */}
-            <div className="trip-summary-card">
-                <h3>Resumen del Viaje #{selectedTrip.id}</h3>
-                <p><strong>Ruta:</strong> {selectedTrip.origen} → {selectedTrip.destino}</p>
-                <p><strong>Salida:</strong> {selectedTrip.horaSalida} | **Llegada Estimada:** {selectedTrip.horaLlegada}</p>
-                <p><strong>Servicio:</strong> {selectedTrip.servicio}</p>
-                <p className="price"><strong>Costo por asiento:</strong> Bs. {selectedTrip.precio}</p>
-                <p className="total">
-                    <strong>Total a pagar:</strong> Bs. {selectedSeats.length * selectedTrip.precio}
-                </p>
-            </div>
-
-            <form onSubmit={handleGenerateInvoice} className="billing-form">
-
-                {/* Sección 1: Datos del Pasajero */}
-                <div className="section-card">
-                    <h4><FaRegUserCircle /> Información del Pasajero</h4>
-                    <input name="nombreCompleto" placeholder="Nombre Completo" value={passengerData.nombreCompleta} onChange={handleInputChange} required />
-                    <input name="ci" placeholder="C.I. / Documento" value={passengerData.ci} onChange={handleInputChange} required />
-                    <input name="telefono" placeholder="Teléfono" value={passengerData.telefono} onChange={handleInputChange} required />
-                    <input name="email" type="email" placeholder="Email (Para factura)" value={passengerData.email} onChange={handleInputChange} required />
+        <div className="seat-selection-page">
+            <header className="selection-header">
+                <h2>{tripData.origen_terminal?.nombre} → {tripData.destino_terminal?.nombre}</h2>
+                <p>Servicio: {tripData.tipo_bus?.nombre_servicio || 'Servicio Desconocido'} </p>
+                <p>Fecha: {tripData.fecha_salida} | Salida: {tripData.hora_salida}</p>
+                <p>Precio por asiento: Bs.{pricePerSeat.toFixed(2)}</p>
+            </header>
+            <div className="seat-layout-section">
+                <h3>Elige tus Asientos</h3>
+                <div className="seat-map-legend">
+                    <span className="available">Disponible</span>
+                    <span className="selected">Seleccionado</span>
+                    <span className="occupied">Ocupado</span>
                 </div>
 
-                {/* Sección 2: Selección de Asientos */}
-                <div className="section-card seat-selection-section">
-                    <h4><FaChair /> Selección de Asientos</h4>
-                    <div className="seat-control">
-                         <label htmlFor="cantidadAsientos">Asientos a reservar:</label>
-                         <input 
-                            type="number" 
-                            id="cantidadAsientos"
-                            name="cantidadAsientos" 
-                            min="1"
-                            value={passengerData.cantidadAsientos} 
-                            onChange={handleInputChange} 
-                            className="small-input"
-                        />
-                    </div>
-                   
-                    <div className="bus-layout">
-                        {seatLayout.map((row, rowIndex) => (
-                            <div key={rowIndex} className="seat-row">
-                                {row.map((seat, seatIndex) => (
-                                    <div 
-                                        key={seatIndex} 
-                                        className={`seat 
-                                            ${seat === 'pasillo' ? 'aisle' : ''}
-                                            ${occupiedSeats.includes(seat) ? 'occupied' : ''} // Usar occupiedSeats
-                                            ${selectedSeats.includes(seat) ? 'selected' : ''}
-                                        `}
-                                        onClick={() => seat !== 'pasillo' && !occupiedSeats.includes(seat) && handleSeatClick(seat)}
-                                    >
-                                        {seat !== 'pasillo' && seat}
-                                    </div>
-                                ))}
-                            </div>
-                        ))}
-                    </div>
-                     <p className="seat-legend">Asientos seleccionados: {selectedSeats.join(', ')}</p>
+                <div className="bus-diagram">
+                    {renderSeatMap()}
+                </div>
+            </div>
+            
+            <footer className="billing-summary">
+                <h3>Resumen de la Compra</h3>
+                <p>Asientos: {selectedSeats.length} ({selectedSeats.sort((a,b)=>a-b).join(', ')})</p>
+                <div className="total-box">
+                    <span>Total a Pagar:</span>
+                    <span>Bs.{totalPrice.toFixed(2)}</span>
                 </div>
                 
-                {/* Botón de Pago/Confirmación */}
-                <button type="submit" className="confirm-payment-btn">
-                    <FaCreditCard /> Generar Factura y Pagar
+                <button 
+                    className="proceder-pago-btn"
+                    disabled={selectedSeats.length === 0}
+                    onClick={handleProceedToPayment}
+                >
+                    Pagar y Reservar ({selectedSeats.length} asientos)
                 </button>
-            </form>
+            </footer>
         </div>
     );
 }
