@@ -1,0 +1,75 @@
+
+/* --- Contenedor Principal --- */
+.barrab-wrapper {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  position: relative;
+}
+
+/* --- Campo de Input --- */
+.barrab-input {
+  width: 100%;
+  padding: 16px 20px;
+  border-radius: 10px;
+  border: 2px solid #e0e0e0; 
+  background-color: #ffffff; 
+  font-size: 1.1rem;
+  color: #333;
+  outline: none;
+  transition: all 0.3s ease;
+  /* Sombra para darle profundidad */
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); 
+}
+
+.barrab-input:focus {
+  border-color: #2585d8; /* Azul primario al enfocar */
+  box-shadow: 0 0 0 4px rgba(15, 113, 199, 0.2); /* Sombra de enfoque suave */
+}
+
+/* --- Lista de Resultados --- */
+.barrab-list {
+  list-style: none;
+  margin-top: 5px; 
+  padding: 0;
+  position: absolute;
+  width: 100%;
+  background-color: #ffffff;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  max-height: 250px;
+  overflow-y: auto;
+  z-index: 20; 
+  /* Sombra más fuerte para la lista */
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.barrab-list li {
+  padding: 12px 20px;
+  cursor: pointer;
+  color: #333;
+  border-bottom: 1px solid #f0f0f0; 
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.barrab-list li:last-child {
+  border-bottom: none;
+}
+
+.barrab-list li:hover {
+  background-color: #f0f8ff; /* Azul muy claro al pasar el mouse */
+  color: #1e88e5; /* Texto azul */
+  font-weight: 500;
+}
+
+/* --- Estilo para el mensaje de No Resultados --- */
+.barrab-wrapper .no-results-item {
+    background-color: #fff3e0; /* Fondo amarillo suave */
+    color: #b31d03;
+    cursor: default !important;
+}
+
+.barrab-wrapper .no-results-item:hover {
+    background-color: #fff3e0; /* Evita el hover */
+    color: #ff9800;
+}

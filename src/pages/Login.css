@@ -1,0 +1,189 @@
+/* Login.css - Estilo Replicado de la Imagen */
+
+body, html {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif; /* Fuente simple, como en la imagen */
+    background-color: #e0e0e0; /* Fondo gris claro */
+    height: 100%;
+}
+
+.login-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+    position: relative; /* Para posicionar las cajas */
+}
+
+/* Caja blanca con el título "Login" */
+.login-intro-box {
+    background-color: #ffffff; /* Fondo blanco */
+    padding: 60px 80px; /* Padding generoso */
+    border-radius: 8px; /* Bordes ligeramente redondeados */
+    text-align: left;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); /* Sombra suave */
+    z-index: 1; /* Para que esté detrás de la caja del formulario */
+    transform: translateX(-50px); /* Mueve a la izquierda para el efecto de superposición */
+}
+
+.login-intro-box h1 {
+    font-size: 3.5rem; /* Título grande */
+    font-weight: bold;
+    color: #333333; /* Texto oscuro */
+    margin-bottom: 20px;
+}
+
+.login-intro-box p {
+    font-size: 0.9rem;
+    color: #888888; /* Texto gris claro */
+    max-width: 250px; /* Ancho limitado para el texto */
+    line-height: 1.5;
+}
+
+/* Caja oscura con el formulario */
+.login-form-box {
+    background-color: #4A4A62; /* Fondo gris oscuro/morado */
+    padding: 60px 50px; /* Padding generoso */
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); /* Sombra más pronunciada */
+    z-index: 2; /* Para que esté encima de la caja blanca */
+    transform: translateX(-50px); /* Mueve a la izquierda para el efecto de superposición */
+    color: #ffffff; /* Texto blanco para este box */
+}
+
+.login-form-box form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start; /* Alinear elementos del formulario a la izquierda */
+    width: 280px; /* Ancho fijo para el formulario */
+}
+
+.login-form-box label {
+    font-size: 0.9rem;
+    color: #bbbbbb; /* Color de etiqueta gris claro */
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.login-form-box input {
+    width: 100%;
+    padding: 8px 0; /* Padding vertical mínimo */
+    margin-bottom: 15px;
+    border: none;
+    border-bottom: 1px solid #777799; /* Línea inferior del input */
+    background-color: transparent; /* Fondo transparente */
+    color: #ffffff; /* Texto blanco */
+    font-size: 1.2rem; /* Tamaño de texto de input más grande */
+    outline: none; /* Quitar el outline al enfocar */
+}
+
+.login-form-box input::placeholder {
+    color: #bbbbbb;
+}
+
+/* Línea de color de acento roja debajo del input activo */
+.input-line {
+    width: 0; /* Inicialmente oculta */
+    height: 2px;
+    background-color: #F06292; /* Color de acento rojo/rosa */
+    margin-top: -10px; /* Superponer ligeramente el input */
+    transition: width 0.3s ease-out; /* Transición para el ancho */
+}
+
+/* Cuando el input está enfocado, la línea se extiende */
+.login-form-box input:focus + .input-line {
+    width: 100%;
+}
+
+.login-form-box button {
+    width: 100%;
+    padding: 12px 20px;
+    margin-top: 40px; /* Espacio superior */
+    border: 2px solid #ffffff; /* Borde blanco */
+    border-radius: 5px;
+    background-color: transparent; /* Fondo transparente */
+    color: #ffffff; /* Texto blanco */
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.login-form-box button:hover {
+    background-color: #F06292; /* Fondo rojo/rosa al hacer hover */
+    border-color: #F06292; /* Borde rojo/rosa al hacer hover */
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(240, 98, 146, 0.4);
+}
+
+.google-button {
+    /* Basado en el estilo de tu botón "Submit" pero ajustado para Google */
+    width: 100%;
+    padding: 12px 20px;
+    margin-bottom: 25px; /* Espacio debajo del botón */
+    border: 2px solid #ffffff; 
+    border-radius: 5px;
+    background-color: #ffffff; /* Fondo blanco */
+    color: #4A4A62; /* Texto oscuro/morado */
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.google-button:hover {
+    background-color: #f1f1f1; /* Gris muy claro al hacer hover */
+    border-color: #f1f1f1;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+}
+
+/* Espacio para el icono de Google */
+.google-icon {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    margin-right: 10px;
+    /* Para mostrar el icono de Google, se recomienda usar una librería como Font Awesome
+       o un SVG/imagen, o en este caso, usar una imagen de fondo en CSS. */
+    background-image: url('data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M20.283 10.356h-8.327v3.451h4.792c-.446 2.193-2.131 3.72-4.792 3.72a5.24 5.24 0 0 1-5.248-5.251c0-2.923 2.365-5.251 5.248-5.251 1.341 0 2.502.501 3.44 1.472l2.582-2.582A8.075 8.075 0 0 0 11.956 3.5c-4.301 0-7.85 3.364-7.85 7.5s3.549 7.5 7.85 7.5c4.095 0 7.391-3.056 7.391-7.143 0-.497-.059-.976-.176-1.444z"/></svg>');
+    background-size: cover;
+}
+
+/* Separador "O" */
+.separator {
+    color: #bbbbbb; /* Color de texto gris claro */
+    text-align: center;
+    width: 100%;
+    margin: 20px 0;
+    font-size: 0.9rem;
+    position: relative;
+}
+
+.separator::before,
+.separator::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 40%;
+    height: 1px;
+    background: #777799; /* Línea gris */
+}
+
+.separator::before {
+    left: 0;
+}
+
+.separator::after {
+    right: 0;
+}

@@ -1,0 +1,119 @@
+
+.payment-page-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-color: #f0f2f5;
+    padding: 20px;
+}
+
+.payment-card {
+    background-color: #ffffff;
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    width: 100%;
+    max-width: 450px;
+    text-align: center;
+}
+
+.payment-card h2 {
+    color: #4A4A62; /* Gris oscuro/morado */
+    margin-bottom: 25px;
+    font-size: 1.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.payment-card h2 svg {
+    margin-right: 10px;
+    color: #f5a623; /* Color de acento */
+}
+
+/* Resumen del Pago */
+.payment-summary {
+    background-color: #f7f7f7;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+.payment-summary p {
+    margin: 5px 0;
+    color: #555;
+    font-size: 1rem;
+}
+
+.payment-total {
+    font-size: 1.4rem !important;
+    font-weight: bold;
+    color: #28a745; /* Verde para el total */
+    border-top: 1px dashed #ddd;
+    padding-top: 10px;
+    margin-top: 10px !important;
+}
+
+/* Formulario de Pago */
+.payment-card h4 {
+    text-align: left;
+    color: #333;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 5px;
+    margin-bottom: 15px;
+}
+
+.payment-card input[type="text"] {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 1rem;
+    box-sizing: border-box;
+}
+
+.input-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.input-group input {
+    flex: 1;
+}
+
+.pay-button {
+    width: 100%;
+    padding: 15px;
+    background-color: #f5a623; /* Color de acento */
+    color: #ffffff; 
+    border: none;
+    border-radius: 5px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s;
+    margin-top: 10px;
+}
+
+.pay-button:hover:not(:disabled) {
+    background-color: #e6951d;
+}
+
+.pay-button:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+}
+
+.pay-button svg {
+    margin-right: 8px;
+}
+
+.secure-text {
+    margin-top: 15px;
+    font-size: 0.85rem;
+    color: #28a745; /* Verde de seguridad */
+}

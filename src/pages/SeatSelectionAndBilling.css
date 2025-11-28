@@ -1,0 +1,179 @@
+/* SeatSelectionAndBilling.css */
+
+.billing-container {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 20px;
+    background-color: #f7f7f7; /* Fondo general claro */
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.billing-container h2 {
+    color: #333;
+    text-align: center;
+    margin-bottom: 30px;
+    font-size: 1.8rem;
+    border-bottom: 2px solid #ddd;
+    padding-bottom: 10px;
+}
+
+.billing-form {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 30px;
+}
+
+/* Tarjetas de Sección */
+.section-card, .trip-summary-card {
+    background-color: #fff;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.trip-summary-card h3 {
+    color: #f5a623; /* Color de acento de tu marca */
+    border-bottom: 1px dashed #eee;
+    padding-bottom: 10px;
+    margin-bottom: 15px;
+}
+
+.trip-summary-card p {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #555;
+}
+
+.trip-summary-card .price {
+    font-size: 1.1rem;
+}
+
+.trip-summary-card .total {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #28a745; /* Color de éxito/total */
+    margin-top: 15px;
+}
+
+/* Estilo de Inputs */
+.billing-form input:not(.small-input) {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 1rem;
+}
+
+.section-card h4 {
+    color: #333;
+    margin-bottom: 20px;
+    border-left: 4px solid #007bff; /* Color azul de acento */
+    padding-left: 10px;
+}
+
+/* Control de Asientos */
+.seat-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.small-input {
+    width: 60px;
+    text-align: center;
+}
+
+/* Layout del Bus (Asientos) */
+.bus-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 20px;
+    background-color: #eee;
+    border-radius: 8px;
+}
+
+.seat-row {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+}
+
+.seat {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    text-align: center;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 0.9rem;
+    color: #fff;
+    cursor: pointer;
+    background-color: #28a745; /* Asiento disponible */
+    transition: all 0.2s;
+}
+
+.seat.aisle {
+    background: none;
+    cursor: default;
+    width: 20px;
+}
+
+.seat.occupied {
+    background-color: #dc3545; /* Asiento ocupado/no disponible */
+    cursor: not-allowed;
+}
+
+.seat.selected {
+    background-color: #007bff; /* Asiento seleccionado */
+    transform: scale(1.1);
+    box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
+}
+
+.seat-legend {
+    margin-top: 20px;
+    font-weight: bold;
+    color: #555;
+    text-align: center;
+}
+
+/* Botón Final de Pago */
+.confirm-payment-btn {
+    width: 100%;
+    padding: 15px;
+    background-color: #f5a623; /* Color de acento */
+    color: #333;
+    border: none;
+    border-radius: 5px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s;
+    margin-top: 20px;
+}
+
+.confirm-payment-btn:hover {
+    background-color: #e6951d;
+}
+
+/* Media Query para pantallas pequeñas */
+@media (min-width: 768px) {
+    .billing-form {
+        grid-template-columns: 2fr 1fr; /* Muestra resumen y asiento a la derecha */
+    }
+    .seat-selection-section {
+         grid-column: 2 / 3; /* Coloca la selección de asientos en la segunda columna */
+    }
+    .section-card:not(.seat-selection-section) {
+        grid-column: 1 / 2; /* Coloca info del pasajero en la primera columna */
+    }
+    .trip-summary-card {
+        grid-column: 1 / 3; /* Coloca el resumen arriba */
+    }
+    .confirm-payment-btn {
+        grid-column: 1 / 3; /* Extiende el botón a lo largo */
+    }
+}

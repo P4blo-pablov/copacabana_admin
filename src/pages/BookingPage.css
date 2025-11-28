@@ -1,0 +1,56 @@
+
+.booking-page {
+    padding: 20px;
+    background-color: #f4f7f9; 
+    min-height: 100vh;
+}
+
+.results-section {
+    max-width: 900px;
+    margin: 30px auto;
+    padding: 20px;
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+}
+
+.results-section h3 {
+    color: #1a1a2e;
+    font-size: 1.5rem;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #eee;
+    padding-bottom: 10px;
+}
+
+.loading-message {
+    text-align: center;
+    font-size: 1.2rem;
+    color: #1e88e5;
+    padding: 40px;
+}
+
+.no-results-message {
+    text-align: center;
+    font-size: 1.1rem;
+    color: #e53935;
+    background-color: #ffebee;
+    border: 1px solid #e53935;
+    padding: 20px;
+    border-radius: 8px;
+}
+
+.initial-message {
+    text-align: center;
+    color: #777;
+    padding: 40px;
+}
+
+.error-message {
+    text-align: center;
+    color: white;
+    background-color: #e53935;
+    padding: 15px;
+    border-radius: 8px;
+    margin: 20px auto;
+    max-width: 900px;
+}
